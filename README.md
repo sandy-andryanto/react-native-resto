@@ -28,7 +28,6 @@
 		Authentication
 		<ol type="1">
 			<li>Login</li>
-			<li>Register</li>
 			<li>Forgot Password</li>
 			<li>Reset Password</li>
 		</ol>
@@ -43,11 +42,12 @@
 	<li>
 		General Page
 		<ol type="1">
-			<li>Home</li>
-			<li>Menu Catalog</li>
-			<li>Menu Detail Page</li>
-			<li>Order Menu</li>
+			<li>Home (sales summary, table status, best sellers)</li>
+			<li>Menu Catalog (search and category filter)</li>
+			<li>Create Order (Dine In or Take Away)</li>
+			<li>Current Orders (open orders, shown by the bell icon)</li>
 			<li>Checkout Process</li>
+			<li>Order History (search and infinite scroll)</li>
 		</ol>
 	</li>
 </ol>
@@ -56,19 +56,26 @@
 
 <ol type="1">
 	<li>Visual Studio Code</li>
-	<li>Android or IOS SDK with Emulator</li>
-	<li>Android Studio Or XCode</li>
+	<li>Android Studio with an Android Emulator, or Xcode with an iOS Simulator (or the Expo Go app on a physical device)</li>
 	<li>Modern Web Browser</li>
 	<li>Git 2.4</li>
 	<li>
 		Backend Technologies
 		<ol type="1">
-			<li>Mongo DB</li>
-			<li>Node JS LTS</li>
-			<li>Express JS for REST API </li>
+			<li>PostgreSQL 14 or newer</li>
+			<li>Node JS 22 LTS</li>
+			<li>Express JS for REST API</li>
+			<li>Sequelize ORM with Sequelize CLI migrations</li>
 		</ol>
 	</li>
-	<li>React Native for Hybrid Mobile Application </li>
+	<li>
+		Frontend Technologies
+		<ol type="1">
+			<li>React Native with Expo SDK 57</li>
+			<li>Expo Router (file-based navigation)</li>
+			<li>TypeScript</li>
+		</ol>
+	</li>
 </ol>
 
 ## Getting Started
@@ -80,61 +87,103 @@ cd react-native-resto
 
 #### 2. Install backend dependencies, please move to directory react-native-resto/backend
 ```shell
-npm install -g @ionic/cli
-npm install nodemon -g
+cd backend
 npm install
 ```
 
-#### 3. Make a .env file and customize its settings 
+#### 3. Create the PostgreSQL database
 ```shell
-APP_ENV=development
-APP_TIMEZONE=Asia/Jakarta
-JWT_KEY=
-DB_DSN=mongodb://admin:password@localhost:27017/db
-```
-
-#### 4. Start MongoDB Service and Running REST API
-```shell
-# in Windows
-net start MongoDB
-
 # in Linux
-sudo systemctl start mongod
-sudo systemctl enable mongod
+sudo systemctl start postgresql
+sudo -u postgres psql -c "CREATE USER resto WITH PASSWORD 'password';"
+sudo -u postgres psql -c "CREATE DATABASE resto OWNER resto;"
 
-# create database
-mongosh
-use my_database
-
-
-# running backend services
-nodemon
+# in Windows, start the PostgreSQL service, then use psql (or pgAdmin) to run the same two statements
 ```
 
-#### 5. Install frontend dependencies, please move to directory react-native-resto/frontend
+#### 4. Make a .env file in the backend directory and customize its settings
 ```shell
-npm install
+APP_NAME="Favorite Resto"
+APP_PORT=8000
+APP_ENVIRONTMENT=development
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=resto
+DB_USER=resto
+DB_PASSWORD=password
+# Optional: a full URL overrides the DB_* values above
+# DATABASE_URL=postgres://resto:password@localhost:5432/resto
+
+TZ=UTC
+JWT_SECRET_KEY=change-this-to-a-long-random-string
 ```
 
-#### 6. Make a .env.local file and customize its settings 
+#### 5. Run the database migrations and start the REST API
 ```shell
-APP_TITLE="Favorite Resto"
-APP_BACKEND_URL=http://localhost:3000
-```
+# create the tables
+npm run db:migrate
 
-#### 7. Run Application 
-```shell
-cd frontend
+# start the API (demo data is seeded automatically the first time it starts)
 npm start
 ```
+The API is now available at `http://localhost:8000/api` (health check: `http://localhost:8000/api/ping`).
+
+Other migration commands: `npm run db:migrate:status`, `npm run db:migrate:undo`, `npm run db:migrate:undo:all`.
+
+> Upgrading from the old MongoDB version? A data migration script is available at `backend/scripts/migrate-mongo-to-postgres.js` (`npm run migrate:mongo`).
+
+#### 6. Install frontend dependencies, please move to directory react-native-resto/frontend
+```shell
+cd ../frontend
+npm install
+```
+
+#### 7. Make a .env file in the frontend directory and customize its settings
+```shell
+cp .env.example .env
+```
+```shell
+EXPO_PUBLIC_APP_TITLE="Favorite Resto"
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
+```
+`EXPO_PUBLIC_API_URL` is the backend address **without** the trailing `/api`. Pick the value for where the app runs:
+
+| Where the app runs | EXPO_PUBLIC_API_URL |
+|---|---|
+| Android emulator | `http://10.0.2.2:8000` |
+| iOS simulator or web browser | `http://localhost:8000` |
+| Physical device (same Wi-Fi) | `http://<your computer's LAN IP>:8000` |
+
+Expo reads this file when it starts, so restart `npm start` after changing it.
+
+#### 8. Run Application
+```shell
+npm start
+```
+Then press `a` for the Android emulator, `i` for the iOS simulator, or `w` for the web browser. You can also scan the QR code with the Expo Go app.
 
 <strong>To login in application, please use these credential : </strong> </br>
 email : admin@administrator.example.com </br>
 password : Qwerty123! </br>
 
+## Optional commands (frontend)
+```shell
+npm run typecheck   # TypeScript check
+npm test            # unit tests (cart, validators, error handling)
+```
+
+## Troubleshooting
+<ul>
+	<li><strong>"Cannot reach the server" screen on start</strong>: the API is not running, or <code>EXPO_PUBLIC_API_URL</code> is wrong for your device (see the table in step 7).</li>
+	<li><strong>Database connection error</strong>: check the <code>DB_*</code> values in <code>backend/.env</code> and that PostgreSQL is running.</li>
+	<li><strong>Table "xxx" does not exist</strong>: run <code>npm run db:migrate</code> in the backend directory.</li>
+	<li><strong>Android release build cannot call the API</strong>: Android blocks plain <code>http://</code> in release builds, so serve the API over HTTPS.</li>
+</ul>
+
 ## if your choose running to web :
 
-#### 8. Access application by entering [https://localhost:8081](https://localhost:8081) in the browser.
+#### 9. Access application by entering [http://localhost:8081](http://localhost:8081) in the browser.
 
 <img height="650" src="https://5an9y4lf0n50.github.io/demo-images/mobile-demo/react-native/login.png" alt="login" />
 <br/>
@@ -147,7 +196,7 @@ password : Qwerty123! </br>
 <img height="650" src="https://5an9y4lf0n50.github.io/demo-images/mobile-demo/react-native/checkout.png" alt="checkout"/>
 </br>
 
-#### 9. Developer Contact
+#### 10. Developer Contact
 <ul>
 	<li>
 		<strong>Telegram</strong> <a target="_blank" href="https://t.me/sandy_andryanto">https://t.me/sandy_andryanto</a>
